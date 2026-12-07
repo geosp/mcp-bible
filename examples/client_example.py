@@ -53,7 +53,7 @@ async def run_example(url: str = DEFAULT_URL, passage: str = None):
 
             # Test 1: List Tools
             print("\n" + "=" * 70)
-            print("📋 Available Tools")
+            print("📋 Advertised Tools")
             print("-" * 70)
 
             tools_response = await asyncio.wait_for(client.list_tools(), timeout=10.0)
@@ -65,7 +65,24 @@ async def run_example(url: str = DEFAULT_URL, passage: str = None):
                     desc = tool.description.split('\n')[0]
                     print(f"   {desc[:100]}")
 
-            # Test 2: Call Bible Tool
+            # Test 2: Search for the Bible tool (dynamic discovery hides it
+            # from the catalog above, so it must be found before it is called).
+            print("\n" + "=" * 70)
+            print("🔎 Searching for the Bible passage tool")
+            print("-" * 70)
+
+            search = await asyncio.wait_for(
+                client.call_tool('search_tools', {'query': 'Bible passage text'}),
+                timeout=10.0,
+            )
+            found = search.data if hasattr(search, 'data') else json.loads(search.content[0].text)
+            names = [t['name'] for t in found]
+            print(f"Found: {names}")
+            if 'get_passage' not in names:
+                print("❌ get_passage not found via search_tools")
+                return False
+
+            # Test 3: Call Bible Tool
             print("\n" + "=" * 70)
             print("📖 Testing Bible Passage Tool")
             print("-" * 70)

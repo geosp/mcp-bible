@@ -49,6 +49,22 @@ class BibleMCPServer(BaseMCPServer):
         """Service version"""
         return __version__
 
+    def bootstrap_instructions(self) -> str:
+        """
+        Short guidance sent on initialization (dynamic discovery mode)
+
+        Overrides the kit's generic text with server-specific steps so clients
+        that never call get_instructions still know to search before calling.
+        """
+        return (
+            "Bible passage retrieval over MCP. Tools are hidden until searched.\n\n"
+            "1. Call search_tools with the task (e.g. \"read a Bible passage\") "
+            "to find get_passage.\n"
+            "2. Call get_passage via call_tool with a passage reference "
+            "(e.g. \"John 3:16\") and an optional version "
+            "(default ESV; any BibleGateway abbreviation)."
+        )
+
 
 def create_bible_service(config: AppConfig) -> BibleMCPService:
     """Factory function for creating the Bible service"""

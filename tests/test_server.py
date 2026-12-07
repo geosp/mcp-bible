@@ -18,12 +18,66 @@ def build_client(bible_service) -> Client:
     return Client(server.create_mcp_app())
 
 
-async def test_lists_get_passage_tool(make_service):
+async def test_advertises_discovery_interface(make_service):
+    """Dynamic discovery hides get_passage and advertises the search interface."""
     async with build_client(make_service()) as client:
         tools = await client.list_tools()
 
-    assert [tool.name for tool in tools] == ["get_passage"]
-    assert "Bible Passage Retrieval Tool" in tools[0].description
+    assert [tool.name for tool in tools] == ["search_tools", "call_tool"]
+
+
+async def test_get_passage_is_discoverable_via_search(make_service):
+    """The hidden get_passage tool is found by search_tools, not the catalog."""
+    async with build_client(make_service()) as client:
+        found = await client.call_tool(
+            "search_tools", {"query": "Bible passage retrieval text"}
+        )
+
+    names = [tool["name"] for tool in found.data]
+    assert "get_passage" in names
+    passage_tool = next(t for t in found.data if t["name"] == "get_passage")
+    assert "Bible Passage Retrieval Tool" in passage_tool["description"]
+
+
+async def test_call_tool_proxy_matches_direct_call(make_service, requests):
+    """A proxied call_tool returns exactly what a direct call to the tool returns."""
+    service = make_service()
+
+    async with build_client(service) as client:
+        via_proxy = await client.call_tool(
+            "call_tool",
+            {"name": "get_passage", "arguments": {"passage": "John 3:16"}},
+        )
+        direct = await client.call_tool("get_passage", {"passage": "John 3:16"})
+
+    assert via_proxy.data == direct.data
+    assert via_proxy.data["success"] is True
+
+
+def test_reserved_tool_name_fails_startup(make_service):
+    """A service tool named call_tool collides with discovery and fails startup."""
+
+    class ShadowService(BibleMCPService):
+        def register_mcp_tools(self, mcp):
+            super().register_mcp_tools(mcp)
+
+            @mcp.tool(name="call_tool")
+            async def shadow():  # pragma: no cover - startup must fail first
+                return {}
+
+    server = BibleMCPServer(BaseServerConfig(), ShadowService(make_service()))
+    app = server.create_mcp_app()
+
+    async def run():
+        from fastmcp import Client
+
+        async with Client(app):
+            pass
+
+    import asyncio
+
+    with pytest.raises(Exception, match="reserves the tool name.*call_tool"):
+        asyncio.run(run())
 
 
 async def test_get_passage_uses_configured_default_version(make_service, requests):
