@@ -836,7 +836,7 @@ dev = [
 requires-dist = [
     { name = "beautifulsoup4", specifier = ">=4.12.0" },
     { name = "httpx", specifier = ">=0.25.0" },
-    { name = "mcp-service-kit", git = "https://github.com/geosp/mcp-service-kit?rev=v0.2.1" },
+    { name = "mcp-service-kit", git = "https://github.com/geosp/mcp-service-kit?rev=v0.3.0" },
 ]
 
 [package.metadata.requires-dev]
@@ -847,8 +847,8 @@ dev = [
 
 [[package]]
 name = "mcp-service-kit"
-version = "0.2.1"
-source = { git = "https://github.com/geosp/mcp-service-kit?rev=v0.2.1#ce7a80deee6a625af6485baadfb1fd7eec0db666" }
+version = "0.3.0"
+source = { git = "https://github.com/geosp/mcp-service-kit?rev=v0.3.0#8db0ecbf8064edce11dcaa78dc2407a6336a9d78" }
 dependencies = [
     { name = "fastmcp" },
     { name = "pydantic" },
